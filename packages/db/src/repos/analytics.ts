@@ -189,6 +189,9 @@ export async function applyRetention(sql: Sql, opts: { eventsDays: number; secur
   out.contacts = (await sql`
     UPDATE support.cases SET contact_name_enc = NULL, contact_email_enc = NULL, contact_phone_enc = NULL, contact_purged_at = now()
     WHERE contact_purged_at IS NULL AND closed_at < now() - make_interval(days => ${opts.contactDays})`).count;
+  out.callbackContacts = (await sql`
+    UPDATE support.callback_requests SET name_enc = NULL, phone_enc = NULL, contact_purged_at = now()
+    WHERE contact_purged_at IS NULL AND closed_at < now() - make_interval(days => ${opts.contactDays})`).count;
   out.sessions = (await sql`
     DELETE FROM support.sessions s WHERE s.created_at < now() - make_interval(days => ${opts.sessionDays})
       AND NOT EXISTS (SELECT 1 FROM support.cases c WHERE c.session_id = s.id AND c.status NOT IN ('closed'))`).count;

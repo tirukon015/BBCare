@@ -1,14 +1,17 @@
 import { z } from "zod";
 import type { Evidence, ProductCandidate } from "./prompts";
 
+/** Small local models sometimes return "true" as a string or a single string instead of a list; accept those shapes, nothing looser. */
+const bool = z.preprocess((v) => (v === "true" ? true : v === "false" ? false : v), z.boolean());
+const strings = z.preprocess((v) => (typeof v === "string" ? [v] : v == null ? [] : v), z.array(z.coerce.string()));
 export const answerSchema = z.object({
-  sufficient: z.boolean(),
-  confirmed: z.array(z.string()).default([]),
-  possible_causes: z.array(z.string()).default([]),
-  steps: z.array(z.string()).default([]),
-  warnings: z.array(z.string()).default([]),
-  citations: z.array(z.string()).default([]),
-  product_refs: z.array(z.string()).default([]),
+  sufficient: bool,
+  confirmed: strings.default([]),
+  possible_causes: strings.default([]),
+  steps: strings.default([]),
+  warnings: strings.default([]),
+  citations: strings.default([]),
+  product_refs: strings.default([]),
 });
 
 export type RawAnswer = z.infer<typeof answerSchema>;
@@ -33,6 +36,8 @@ const STOCK_RE = /\b(in stock|out of stock|ada stok|habis stok|stok terhad|limit
 const HUMAN_RE = /\b(i am|i'm) (a )?(human|real person|staff member)\b|\bsaya (adalah )?(manusia|staf sebenar)\b/i;
 
 export function parseJsonObject(text: string): unknown {
+  // Strip a Markdown code fence if the model wrapped its JSON in one.
+  text = text.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start < 0 || end <= start) return null;

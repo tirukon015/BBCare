@@ -54,6 +54,21 @@ function isPrivateHost(url: URL): boolean {
   );
 }
 
+/** The BBCare gateway's health body: upstream Ollama state and the models it has installed. Other shapes are ignored. */
+export function gatewayInfo(body: unknown): ProviderHealth["info"] | null {
+  if (!body || typeof body !== "object") return null;
+  const b = body as { status?: unknown; ollama?: { status?: unknown; version?: unknown }; models?: { primary?: unknown; installed?: unknown } };
+  const installed = Array.isArray(b.models?.installed) ? b.models!.installed.filter((m): m is string => typeof m === "string") : undefined;
+  if (!b.ollama && !installed) return null;
+  return {
+    gatewayStatus: typeof b.status === "string" ? b.status : undefined,
+    ollamaStatus: typeof b.ollama?.status === "string" ? b.ollama.status : undefined,
+    ollamaVersion: typeof b.ollama?.version === "string" ? b.ollama.version : undefined,
+    primaryModel: typeof b.models?.primary === "string" ? b.models.primary : undefined,
+    installedModels: installed,
+  };
+}
+
 export class FlaskAiProvider implements AiProvider {
   readonly name = "flask" as const;
   readonly isMock = false;
@@ -100,8 +115,9 @@ export class FlaskAiProvider implements AiProvider {
   async health(signal?: AbortSignal): Promise<ProviderHealth> {
     const start = Date.now();
     try {
-      await this.call(this.cfg.healthPath ?? "/health", undefined, signal, "GET");
-      return { ok: true, provider: this.name, latencyMs: Date.now() - start };
+      const body = (await this.call(this.cfg.healthPath ?? "/health", undefined, signal, "GET")) as Record<string, unknown> | string;
+      const info = gatewayInfo(body);
+      return { ok: true, provider: this.name, latencyMs: Date.now() - start, ...(info ? { info } : {}) };
     } catch (err) {
       return { ok: false, provider: this.name, detail: err instanceof Error ? err.message : "unavailable" };
     }

@@ -7,6 +7,7 @@ import { cx } from "./ui";
 const NAV: { href: string; label: string; permission?: Permission }[] = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/cases", label: "Cases", permission: "cases.read_assigned" },
+  { href: "/admin/callbacks", label: "Human support queue", permission: "cases.read_assigned" },
   { href: "/admin/knowledge", label: "Knowledge", permission: "knowledge.read" },
   { href: "/admin/routers", label: "Router coverage", permission: "knowledge.read" },
   { href: "/admin/flows", label: "Troubleshooting flows", permission: "knowledge.read" },
@@ -19,6 +20,7 @@ const NAV: { href: string; label: string; permission?: Permission }[] = [
   { href: "/admin/products", label: "Products & listings", permission: "commerce.read" },
   { href: "/admin/analytics", label: "Customer Analytics & Intelligence", permission: "analytics.read" },
   { href: "/admin/ai", label: "AI", permission: "ai.read" },
+  { href: "/admin/support-settings", label: "Contact settings", permission: "support.settings.write" },
   { href: "/admin/users", label: "Users", permission: "users.manage" },
   { href: "/admin/audit", label: "Audit log", permission: "audit.read" },
 ];

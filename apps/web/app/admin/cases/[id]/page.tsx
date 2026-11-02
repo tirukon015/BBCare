@@ -72,6 +72,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
           <div className="rounded-[var(--radius-card)] border border-line bg-white p-4">
             <div className="flex flex-wrap items-center gap-2"><StatusPill status={c.status} /><span className="text-sm text-muted">Priority {c.priority} · {c.locale.toUpperCase()} · {c.created_at.toISOString().slice(0, 16).replace("T", " ")}</span></div>
             <h2 className="mt-2 text-lg font-semibold">{c.subject}</h2>
+            {c.preferred_channel === "in_app" ? <p className="mt-1 inline-flex rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary-dark" data-testid="case-inapp-badge">In-app human conversation</p> : null}
             {c.description ? <p className="mt-2 whitespace-pre-wrap text-sm">{c.description}</p> : null}
             <p className="mt-2 text-sm text-muted">{c.category ?? "No category"}{c.model ? ` · ${c.model}` : ""}</p>
           </div>
@@ -151,7 +152,7 @@ export default async function CasePage({ params, searchParams }: { params: Promi
             <form action={replyAction} className="space-y-2 rounded-[var(--radius-card)] border border-line bg-white p-4 text-sm">
               <input type="hidden" name="id" value={c.id} />
               <h3 className="font-semibold">Message to customer</h3>
-              <p className="text-xs text-muted">Shown when the customer checks this case with their reference and follow-up code. Never ask for passwords or codes.</p>
+              <p className="text-xs text-muted">{c.preferred_channel === "in_app" ? "Appears in the customer's in-app conversation thread. Never ask for passwords or codes." : "Shown when the customer checks this case with their reference and follow-up code. Never ask for passwords or codes."}</p>
               {c.customer_note ? <p className="rounded-md bg-sand p-2">Current: {c.customer_note}</p> : null}
               <textarea name="reply" rows={3} maxLength={1000} required className={adminInput} />
               <button className={adminButtonSecondary}>Send to customer</button>

@@ -10,6 +10,7 @@ import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { AssistantProvider } from "@/components/assistant/router-context";
 import { FloatingAssistant } from "@/components/assistant/floating-assistant";
 import { aiState } from "@/lib/ai";
+import { publicContactChannels } from "@/modules/support/contact";
 import { env } from "@/lib/env";
 import "../globals.css";
 
@@ -34,7 +35,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
   // The floating assistant needs the real AI state; if the database is unreachable the page still renders (search-only assistant).
-  const ai = await aiState(locale).catch(() => ({ enabled: false, mock: false }));
+  const [ai, channels] = await Promise.all([aiState(locale).catch(() => ({ enabled: false, mock: false })), publicContactChannels(locale)]);
   const e = env();
   return (
     <html lang={locale}>
@@ -49,7 +50,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           <SiteFooter locale={locale} t={t} />
           <ConsentBanner t={t.consent} />
           <AnalyticsTracker />
-          <FloatingAssistant locale={locale} t={t} aiEnabled={ai.enabled} mock={ai.mock} contacts={{ whatsapp: e.BBCARE_SUPPORT_CONTACT_WHATSAPP || undefined, email: e.BBCARE_SUPPORT_CONTACT_EMAIL || undefined }} />
+          <FloatingAssistant locale={locale} t={t} aiEnabled={ai.enabled} mock={ai.mock} channels={channels} contacts={{ whatsapp: e.BBCARE_SUPPORT_CONTACT_WHATSAPP || undefined, email: e.BBCARE_SUPPORT_CONTACT_EMAIL || undefined }} />
         </AssistantProvider>
       </body>
     </html>

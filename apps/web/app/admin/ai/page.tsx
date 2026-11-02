@@ -54,7 +54,13 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
         <div className="rounded-[var(--radius-card)] border border-line bg-white p-4 text-sm">
           <p className="font-semibold">Provider</p>
           <p>{o.provider ? `${o.provider.name}${o.provider.mock ? " (mock test double, never for real customers)" : ""}` : "none configured"}</p>
-          <p className="mt-1">Health: {o.health ? (o.health.ok ? `reachable (${o.health.latencyMs ?? "?"} ms)` : `unavailable: ${o.health.detail ?? ""}`) : "-"}</p>
+          <p className="mt-1" data-testid="ai-health">Health: {o.health ? (o.health.ok ? `reachable (${o.health.latencyMs ?? "?"} ms)` : `unavailable: ${o.health.detail ?? ""}`) : "-"}</p>
+          {o.health?.info ? (
+            <p className="mt-1 text-xs text-muted" data-testid="ai-gateway-info">
+              Gateway {o.health.info.gatewayStatus ?? "?"} · Ollama {o.health.info.ollamaStatus ?? "?"}{o.health.info.ollamaVersion ? ` ${o.health.info.ollamaVersion}` : ""} · primary model {o.health.info.primaryModel ?? "?"} · installed: {o.health.info.installedModels?.length ? o.health.info.installedModels.join(", ") : "none reported"}
+            </p>
+          ) : null}
+          <p className="mt-1 text-xs text-muted" data-testid="ai-knowledge">Retrievable evidence: {o.knowledge.chunks} published chunks, {o.knowledge.verified_flows} verified flows, {o.knowledge.embeddings} embeddings. With none, every question abstains.</p>
           <p className="mt-1 text-muted">Environment: {o.env}. The website keeps working in search-only mode whenever AI is off or unavailable.</p>
         </div>
         <div className="rounded-[var(--radius-card)] border border-line bg-white p-4 text-sm">
@@ -62,7 +68,16 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
           <p className="text-ink-soft">Customer-facing AI answers need owner approval after the evaluation, privacy and security checks pass. In staging and production a real provider and an active, approved chat model are required.</p>
         </div>
       </div>
-      <h2 className="mb-2 font-semibold">Feature flags</h2>
+      <h2 className="mb-2 font-semibold">AI outcomes (last 7 days)</h2>
+      <p className="mb-2 text-xs text-muted">Every customer question records what the AI step did. &quot;unavailable&quot; means the gateway or model failed and the customer saw matching guides instead; &quot;skipped&quot; means the model was not asked, with the reason.</p>
+      <Table head={["Outcome", "Reason", "Count", "Last"]} empty={o.outcomes.length === 0}>
+        {o.outcomes.map((r, i) => (
+          <tr key={i} data-testid="ai-outcome-row">
+            <Td><StatusPill status={r.ai_outcome} /></Td><Td className="font-mono text-xs">{r.ai_reason ?? "-"}</Td><Td>{r.n}</Td><Td>{r.last.toISOString().slice(0, 16).replace("T", " ")}</Td>
+          </tr>
+        ))}
+      </Table>
+      <h2 className="mb-2 mt-8 font-semibold">Feature flags</h2>
       <Table head={["Flag", "State", "Changed", ""]}>
         {o.flags.map((f) => (
           <tr key={f.key}>

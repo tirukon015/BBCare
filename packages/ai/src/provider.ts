@@ -25,6 +25,8 @@ export interface ProviderHealth {
   provider: string;
   detail?: string;
   latencyMs?: number;
+  /** What the gateway reported about itself and its inference backend, when it says. */
+  info?: { gatewayStatus?: string; ollamaStatus?: string; ollamaVersion?: string; primaryModel?: string; installedModels?: string[] };
 }
 
 export interface AiProvider {

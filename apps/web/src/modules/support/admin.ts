@@ -8,15 +8,16 @@ import type { StaffUser } from "@/modules/identity/service";
 export const CASE_STATUSES = ["new", "open", "waiting_customer", "resolved", "closed"] as const;
 export type CaseStatus = (typeof CASE_STATUSES)[number];
 
-export async function listCases(user: StaffUser, opts: { status?: string; mine?: boolean }) {
+export async function listCases(user: StaffUser, opts: { status?: string; mine?: boolean; channel?: "in_app" | null }) {
   const all = user.permissions.has("cases.read_all");
   const status = CASE_STATUSES.includes(opts.status as CaseStatus) ? opts.status! : null;
-  return db()<{ id: string; reference: string; status: string; priority: string; subject: string; locale: string; created_at: Date; assigned: string | null; model: string | null }[]>`
-    SELECT c.id, c.reference, c.status, c.priority, c.subject, c.locale, c.created_at, u.display_name AS assigned, m.display_name AS model
+  return db()<{ id: string; reference: string; status: string; priority: string; subject: string; locale: string; created_at: Date; assigned: string | null; model: string | null; preferred_channel: string | null }[]>`
+    SELECT c.id, c.reference, c.status, c.priority, c.subject, c.locale, c.created_at, u.display_name AS assigned, m.display_name AS model, c.preferred_channel
     FROM support.cases c LEFT JOIN identity.users u ON u.id = c.assigned_to LEFT JOIN catalog.product_models m ON m.id = c.model_id
     WHERE (${status}::text IS NULL OR c.status = ${status})
       AND (${all} OR c.assigned_to = ${user.id} OR (c.assigned_to IS NULL AND c.status = 'new'))
       AND (NOT ${opts.mine ?? false} OR c.assigned_to = ${user.id})
+      AND (${opts.channel ?? null}::text IS NULL OR c.preferred_channel = ${opts.channel ?? null})
     ORDER BY CASE c.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END, c.created_at DESC
     LIMIT 200`;
 }

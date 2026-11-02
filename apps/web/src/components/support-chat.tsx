@@ -6,7 +6,8 @@ import type { Dictionary } from "@/i18n";
 import { attributionPayload } from "@/lib/client/attribution";
 import type { AssistantPayload } from "@/modules/support/service";
 import { track } from "@/lib/client/analytics";
-import { EscalationForm } from "./escalation-form";
+import type { PublicContactChannels } from "@/modules/support/contact";
+import { ContactHub, type HubContext } from "./contact/contact-hub";
 import { BrandAvatar } from "./brand";
 
 type Msg =
@@ -33,6 +34,10 @@ interface Props {
   initialModel: { slug: string; name: string } | null;
   startEscalated: boolean;
   contacts: { whatsapp?: string; email?: string };
+  /** Human support channels (admin-configured). The "Talk to a person" hub is a separate experience from the AI assistant. */
+  channels: PublicContactChannels;
+  /** Router journey context for the hub, so the customer never repeats model and problem. */
+  hubContext?: HubContext | null;
   /** Compact layout for the floating panel. Same API, same rules. */
   compact?: boolean;
   /** Router journey the page is showing, so the assistant and AI prompt stay on the chosen problem and step. */
@@ -43,7 +48,7 @@ function lengthBucket(n: number): "xs" | "s" | "m" | "l" {
   return n < 20 ? "xs" : n < 80 ? "s" : n < 250 ? "m" : "l";
 }
 
-export function SupportChat({ locale, t, aiEnabled, mock, initialModel, startEscalated, contacts, compact = false, journey = null }: Props) {
+export function SupportChat({ locale, t, aiEnabled, mock, initialModel, startEscalated, channels, hubContext = null, compact = false, journey = null }: Props) {
   const s = t.support;
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -254,7 +259,14 @@ export function SupportChat({ locale, t, aiEnabled, mock, initialModel, startEsc
       </div>
 
       {escalating ? (
-        <EscalationForm locale={locale} t={t} sessionId={sessionId} contacts={contacts} onClose={() => setEscalating(false)} defaultSubject={[...messages].reverse().find((m) => m.role === "customer")?.role === "customer" ? ([...messages].reverse().find((m) => m.role === "customer") as { text: string }).text.slice(0, 200) : ""} />
+        <div data-testid="chat-contact-hub">
+          <ContactHub locale={locale} t={t} channels={channels} sessionId={sessionId} compact={compact} onBack={() => setEscalating(false)}
+            context={{
+              model: hubContext?.model ?? (model ? { slug: model.slug, name: model.name, ecr: hubContext?.model?.ecr ?? "" } : null),
+              mode: hubContext?.mode ?? null, scenario: hubContext?.scenario ?? null, step: hubContext?.step ?? null,
+              question: [...messages].reverse().find((m) => m.role === "customer")?.text ?? hubContext?.question ?? null,
+            }} />
+        </div>
       ) : null}
     </div>
   );

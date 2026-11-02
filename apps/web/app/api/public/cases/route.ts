@@ -12,8 +12,8 @@ const schema = z
     sessionId: z.string().regex(/^[A-Za-z0-9_-]{6,40}$/).nullish(),
     locale: z.enum(["en", "ms"]),
     name: z.string().trim().min(1).max(120),
-    channel: z.enum(["email", "whatsapp", "phone"]),
-    contact: z.string().trim().min(5).max(200),
+    channel: z.enum(["email", "whatsapp", "phone", "in_app"]),
+    contact: z.string().trim().max(200).default(""),
     subject: z.string().trim().min(3).max(200),
     description: z.string().trim().max(4000).optional(),
     consent: z.literal(true),
@@ -27,7 +27,11 @@ const schema = z
     }).nullish(),
     attribution: z.unknown().optional(),
   })
-  .refine((v) => (v.channel === "email" ? z.email().safeParse(v.contact).success : /^\+?[\d\s-]{8,20}$/.test(v.contact)), { path: ["contact"], message: "invalid_contact" });
+  .refine((v) => {
+    // In-app conversations need no contact detail; when one is given it must be an email or a phone number.
+    if (v.channel === "in_app") return v.contact === "" || z.email().safeParse(v.contact).success || /^\+?[\d\s-]{8,20}$/.test(v.contact);
+    return v.channel === "email" ? z.email().safeParse(v.contact).success : /^\+?[\d\s-]{8,20}$/.test(v.contact);
+  }, { path: ["contact"], message: "invalid_contact" });
 
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return jsonError(403, "forbidden");

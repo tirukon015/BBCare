@@ -1,12 +1,14 @@
 # Database migration
 
-Migration files: `packages/db/migrations/0001` to `0007`. The runner (`packages/db/src/migrate.ts`, invoked by the compose `migrate` service or `pnpm db:migrate`) applies files in name order inside one transaction each, records a checksum in `public.schema_migrations`, refuses to run a file whose checksum changed, and takes an advisory lock so two runners cannot overlap.
+Migration files: `packages/db/migrations/0001` to `0009`. The runner (`packages/db/src/migrate.ts`, invoked by the compose `migrate` service or `pnpm db:migrate`) applies files in name order inside one transaction each, records a checksum in `public.schema_migrations`, refuses to run a file whose checksum changed, and takes an advisory lock so two runners cannot overlap.
 
 ## Pending for this handoff
 
 | File | Purpose | Type | Data touched |
 | --- | --- | --- | --- |
 | `0007_analytics_geo_city.sql` | `ALTER TABLE analytics.events ADD COLUMN city text` | Additive | None; new nullable column |
+| `0008_contact_hub.sql` | `support.contact_settings` (one seeded row), `support.callback_requests`, `support.callback_events`; `cases.preferred_channel` accepts `in_app` | Additive | None; seeded defaults come from docs/project/08 |
+| `0009_ai_outcomes.sql` | `support.retrieval_runs` gains `ai_outcome`, `ai_reason` and an index | Additive | None; nullable columns |
 
 Migrations 0005 (demand intelligence) and 0006 (analytics channels) were part of earlier commits. If the server database has not had them yet, the runner applies them in order; both are additive (new tables, new nullable columns, one check constraint on a new column).
 
@@ -26,7 +28,7 @@ Never run `reset` or `seed` against production. `reset` drops schemas; `seed` wr
 ## Schema verification
 
 ```sql
-select filename, applied_at from public.schema_migrations order by filename;   -- 0007 present
+select filename, applied_at from public.schema_migrations order by filename;   -- 0009 present
 select column_name from information_schema.columns
  where table_schema = 'analytics' and table_name = 'events' and column_name in ('country','region','city');  -- three rows
 select count(*) from information_schema.columns
@@ -35,7 +37,7 @@ select count(*) from information_schema.columns
 
 ## Post-migration tests
 
-1. `curl -s http://127.0.0.1:<port>/api/health/ready` returns `"status":"ready"` and `"migrations"` equal to the number of files (7).
+1. `curl -s http://127.0.0.1:<port>/api/health/ready` returns `"status":"ready"` and `"migrations"` equal to the number of files (9).
 2. Open Admin, Customer Analytics & Intelligence, Overview; "Refresh now" completes without error (it runs the rollup that reads the new column).
 3. Send one synthetic page view from a browser and confirm it appears in Privacy & Tracking Settings counts within a minute.
 

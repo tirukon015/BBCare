@@ -16,7 +16,15 @@ export async function aiOverview() {
       SELECT r.id, d.name AS dataset, d.version, r.summary, r.started_at, r.finished_at, r.config FROM ai.eval_runs r JOIN ai.eval_datasets d ON d.id = r.dataset_id ORDER BY r.started_at DESC LIMIT 20`,
   ]);
   const health = provider ? await provider.health(AbortSignal.timeout(5000)) : null;
-  return { provider: provider ? { name: provider.name, mock: provider.isMock } : null, health, flags, models, runs, env: env().BBCARE_ENV };
+  // What the AI step actually did recently. Reasons never contain customer text.
+  const outcomes = await sql<{ ai_outcome: string; ai_reason: string | null; n: number; last: Date }[]>`
+    SELECT ai_outcome, ai_reason, count(*)::int AS n, max(created_at) AS last FROM support.retrieval_runs
+    WHERE ai_outcome IS NOT NULL AND created_at > now() - interval '7 days' GROUP BY ai_outcome, ai_reason ORDER BY max(created_at) DESC LIMIT 20`;
+  const published = await sql<{ chunks: number; embeddings: number; verified_flows: number }[]>`
+    SELECT (SELECT count(*)::int FROM knowledge.chunks c JOIN knowledge.revisions r ON r.id = c.revision_id WHERE r.status = 'published') AS chunks,
+           (SELECT count(*)::int FROM knowledge.chunk_embeddings) AS embeddings,
+           (SELECT count(*)::int FROM knowledge.flows WHERE status = 'published' AND verification_status = 'verified') AS verified_flows`;
+  return { provider: provider ? { name: provider.name, mock: provider.isMock } : null, health, flags, models, runs, env: env().BBCARE_ENV, outcomes, knowledge: published[0]! };
 }
 
 export type FlagResult = { ok: true } | { ok: false; reason: "no_provider" | "mock_not_allowed" | "no_active_model" | "unknown_flag" };

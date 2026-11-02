@@ -3,6 +3,8 @@ import { getDictionary, localeOrDefault } from "@/i18n";
 import { aiState } from "@/lib/ai";
 import { env } from "@/lib/env";
 import { getModel } from "@/modules/catalog/service";
+import { publicContactChannels } from "@/modules/support/contact";
+import { getRouterModel } from "@/modules/router/service";
 import { SupportChat } from "@/components/support-chat";
 import { Container } from "@/components/ui";
 import { BrandAvatar } from "@/components/brand";
@@ -18,7 +20,7 @@ export default async function SupportPage({ params, searchParams }: { params: Pr
   const t = getDictionary(locale);
   const sp = await searchParams;
   const model = typeof sp.model === "string" && /^[a-z0-9-]{1,80}$/.test(sp.model) ? await getModel(sp.model, locale) : null;
-  const ai = await aiState(locale);
+  const [ai, channels, router] = await Promise.all([aiState(locale), publicContactChannels(locale), model && model.categorySlug === "router" ? getRouterModel(model.slug) : Promise.resolve(null)]);
   const e = env();
   return (
     <Container className="max-w-3xl py-8">
@@ -36,6 +38,8 @@ export default async function SupportPage({ params, searchParams }: { params: Pr
         mock={ai.mock}
         initialModel={model ? { slug: model.slug, name: model.displayName } : null}
         startEscalated={sp.escalate === "1"}
+        channels={channels}
+        hubContext={router ? { model: { slug: router.slug, name: router.name, ecr: router.ecr }, mode: "mesh" } : null}
         contacts={{ whatsapp: e.BBCARE_SUPPORT_CONTACT_WHATSAPP || undefined, email: e.BBCARE_SUPPORT_CONTACT_EMAIL || undefined }}
       />
     </Container>

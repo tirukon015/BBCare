@@ -178,7 +178,11 @@ export async function handleCustomerMessage(session: SessionRow, rawText: string
       SELECT role, content FROM support.messages WHERE session_id = ${session.id} AND role IN ('customer','assistant') AND id <> ${customerMsg!.id}
       ORDER BY created_at DESC LIMIT 4`).reverse().map((m) => ({ role: m.role === "customer" ? ("user" as const) : ("assistant" as const), content: m.content.slice(0, 500) }));
     const result = await generateGroundedAnswer(provider, { question: text, locale: language, modelName: resolvedModel?.name ?? null, evidence, products: productCands, history, context: contextLines });
-    await sql`UPDATE support.retrieval_runs SET provider = ${provider.name}, model = ${"model" in result ? (result.model ?? null) : null}, prompt_version = ${result.promptVersion} WHERE id = ${run!.id}`;
+    const aiReason = result.kind === "answer" ? null : `${result.reason}${result.kind === "unavailable" && result.detail ? `: ${result.detail}` : ""}`.slice(0, 200);
+    await sql`UPDATE support.retrieval_runs SET provider = ${provider.name}, model = ${"model" in result ? (result.model ?? null) : null}, prompt_version = ${result.promptVersion},
+      ai_outcome = ${result.kind}, ai_reason = ${aiReason} WHERE id = ${run!.id}`;
+    if (result.kind === "unavailable") logger.error({ reason: result.reason, detail: result.detail ?? null, provider: provider.name, session: session.public_id }, "ai provider unavailable; search-only fallback shown");
+    else if (result.kind === "abstain") logger.info({ reason: result.reason, model: result.model ?? null, session: session.public_id }, "ai abstained");
     if (result.kind === "answer") {
       const slugs = await sql<{ revision_id: string; slug: string; title: string }[]>`
         SELECT r.id AS revision_id, a.slug, r.title FROM knowledge.revisions r JOIN knowledge.articles a ON a.id = r.article_id
@@ -194,6 +198,7 @@ export async function handleCustomerMessage(session: SessionRow, rawText: string
         citations: [...new Map(slugs.map((s) => [s.slug, { slug: s.slug, title: s.title }])).values()],
         articles: toArticleRefs(hits), products,
       };
+      outcome = "answered";
       if (result.removed.length) logger.warn({ removed: result.removed.length, session: session.public_id }, "ai output sentences removed by validator");
     } else {
       if (result.kind === "abstain") await recordUnresolved({ query: text, locale: language, source: "abstain", categoryId, modelId });
@@ -203,6 +208,9 @@ export async function handleCustomerMessage(session: SessionRow, rawText: string
   }
 
   if (!payload) {
+    // Nothing was asked of the model: say why, so "AI off" and "no evidence" are told apart in the admin view.
+    const skipReason = !ai.configured ? "no_provider" : !ai.enabled ? `flag_off:ai_answers.${language}` : "no_evidence";
+    await sql`UPDATE support.retrieval_runs SET ai_outcome = 'skipped', ai_reason = ${skipReason} WHERE id = ${run!.id}`;
     if (hits.length === 0) await recordUnresolved({ query: text, locale: language, source: "no_results", categoryId, modelId });
     const products = modelId && wantsProducts ? await getRecommendations({ modelId, locale: language, context: "chat", supportSessionId: session.id, limit: 2 }) : [];
     payload = hits.length
@@ -262,7 +270,7 @@ export interface RouterContext {
 }
 
 export interface EscalationInput {
-  name: string; channel: "email" | "whatsapp" | "phone"; contact: string; subject: string; description?: string; locale: "en" | "ms";
+  name: string; channel: "email" | "whatsapp" | "phone" | "in_app"; contact: string; subject: string; description?: string; locale: "en" | "ms";
   router?: RouterContext | null;
 }
 
@@ -275,7 +283,8 @@ export interface EscalationInput {
 export async function escalate(session: SessionRow | null, input: EscalationInput, opts: { attribution?: unknown; req?: Request } = {}) {
   const key = env().BBCARE_ENCRYPTION_KEY;
   const sql = db();
-  const isEmail = input.channel === "email";
+  const isEmail = input.channel === "email" || (input.channel === "in_app" && input.contact.includes("@"));
+  const contact = input.contact.trim();
   let modelId = session?.model_id ?? null;
   let categoryId = session?.category_id ?? null;
   let mode: SupportMode | null = null;
@@ -303,10 +312,14 @@ export async function escalate(session: SessionRow | null, input: EscalationInpu
       preferred_channel, support_mode, scenario_key, intake, flow_id, followup_hash)
     VALUES (${session?.id ?? null}, ${categoryId}, ${modelId}, ${subject},
             ${cleanDesc?.text.slice(0, 4000) ?? null}, ${input.locale}, ${encryptSecret(input.name.slice(0, 120), key)},
-            ${isEmail ? encryptSecret(input.contact, key) : null}, ${isEmail ? null : encryptSecret(input.contact, key)}, ${input.channel},
+            ${isEmail && contact ? encryptSecret(contact, key) : null}, ${!isEmail && contact ? encryptSecret(contact, key) : null}, ${input.channel},
             ${mode}, ${scenario}, ${sql.json(intake)}, ${flowId}, ${followUp.hash})
     RETURNING id, reference`;
-  await sql`INSERT INTO support.case_events (case_id, kind, data) VALUES (${c!.id}, 'created', ${sql.json({ via: session ? "chat" : mode ? "router" : "form", outcome: input.router?.outcome ?? null })})`;
+  await sql`INSERT INTO support.case_events (case_id, kind, data) VALUES (${c!.id}, 'created', ${sql.json({ via: input.channel === "in_app" ? "in_app" : session ? "chat" : mode ? "router" : "form", outcome: input.router?.outcome ?? null })})`;
+  if (input.channel === "in_app" && input.description) {
+    // The customer's first message opens the thread they will see when they come back.
+    await sql`INSERT INTO support.case_events (case_id, kind, data) VALUES (${c!.id}, 'customer_message', ${sql.json({ text: redactSecrets(scrubPersonalData(input.description)).text.slice(0, 2000) })})`;
+  }
   if (session) await sql`UPDATE support.sessions SET status = 'escalated' WHERE id = ${session.id}`;
   // Attribution: a chat session already carries its own; a case created from a page form gets its own row.
   if (!session && opts.req) await storeAttribution(opts.req, { caseId: c!.id }, opts.attribution);

@@ -31,19 +31,24 @@ test.describe("support assistant (search-first, AI off)", () => {
     await expect(page.getByRole("link", { name: /Bateri laptop tidak mengecas/ })).toBeVisible();
   });
 
-  test("escalation creates a case reference", async ({ page }) => {
+  test("talk to a person opens the human contact hub and an in-app conversation gets a reference", async ({ page }) => {
     await page.goto("/en/support");
     await acceptEssentialOnly(page);
     await page.getByLabel(/Describe the problem/).fill("router keeps rebooting every hour");
     await page.getByTestId("support-send").click();
     await expect(page.locator("ol[aria-live] li").nth(1)).toBeVisible();
     await page.getByTestId("escalate-open").click();
-    await page.getByLabel("Name").fill("Test Customer");
-    await page.getByLabel("Email", { exact: true }).check().catch(() => {});
-    await page.getByRole("radio", { name: "Email" }).check();
-    await page.getByRole("textbox", { name: "Email" }).fill("customer@example.com");
+    const hub = page.getByTestId("chat-contact-hub");
+    await expect(hub.getByTestId("contact-hub-title")).toHaveText("Talk to a person");
+    // WhatsApp is first and marked as recommended; the in-app option is a separate, human channel.
+    await expect(hub.getByTestId("contact-whatsapp")).toContainText("Recommended");
+    await hub.getByTestId("contact-chat").click();
+    await expect(hub.getByTestId("human-availability")).toHaveAttribute("data-available", "0");
+    await page.getByLabel("Your name").fill("Test Customer");
+    await expect(page.getByLabel("Your first message")).toHaveValue("router keeps rebooting every hour");
     await page.getByLabel(/agree that BBTech.shop/).check();
-    await page.getByTestId("escalation-submit").click();
-    await expect(page.getByTestId("escalation-success")).toContainText(/BBC-\d{4}-\d{6}/);
+    await hub.getByTestId("human-thread-start").click();
+    await expect(hub.getByTestId("human-thread-ref")).toContainText(/BBC-\d{4}-\d{6}/);
+    await expect(hub.getByTestId("human-thread-log")).toContainText("router keeps rebooting every hour");
   });
 });
