@@ -8,6 +8,8 @@ import { getCategory } from "@/modules/catalog/service";
 import { readingMinutes } from "@/modules/knowledge/service";
 import { recordUnresolved } from "@/modules/support/gaps";
 import { OpenAssistantButton } from "@/components/assistant/router-context";
+import Image from "next/image";
+import { guideArt } from "@/components/brand";
 import { SearchForm } from "@/components/search-form";
 import { Breadcrumbs, EmptyState } from "@/components/site-cards";
 import { TrackOnMount } from "@/components/track-on-mount";
@@ -107,10 +109,11 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
                   ) : <p className="text-sm text-muted">{s.noneInFilter}</p>
                 ) : (
                   <ul className="space-y-3" data-testid="search-results">
-                    {shownHits.map((h) => (
+                    {shownHits.map((h, i) => (
                       <li key={h.chunkId}>
                         <Link href={`/${locale}/articles/${h.articleSlug}`} data-track="search.result"
                           className="flex gap-4 rounded-[var(--radius-card)] border border-line bg-white p-4 shadow-[var(--shadow-card)] transition-colors hover:border-primary">
+                          <span className="hidden w-24 shrink-0 items-center justify-center self-center sm:flex"><Image src={guideArt(h.categorySlug, i)} alt="" width={173} height={101} className="h-auto w-full object-contain" /></span>
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-2 text-xs">
                               <Badge tone="primary">{kindLabel(h.articleKind)}</Badge>

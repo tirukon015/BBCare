@@ -5,7 +5,7 @@ import { listArticles } from "@/modules/knowledge/service";
 import { OpenAssistantButton } from "@/components/assistant/router-context";
 import { ModelGrid } from "@/components/cards";
 import { SearchForm } from "@/components/search-form";
-import { BrandCard, Breadcrumbs, EmptyState, GuideCard, IssueCard, PageHero, SectionHeader } from "@/components/site-cards";
+import { BrandCard, Breadcrumbs, EmptyState, GuideCard, IssueCard, PageHero, SectionHeader, CategoryVisual } from "@/components/site-cards";
 import { Container } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export default async function LaptopsPage({ params, searchParams }: { params: Pr
   const current = brands.find((b) => b.slug === brand);
   return (
     <>
-      <PageHero eyebrow={s.home.laptopTitle} title={s.laptops.heading} intro={s.laptops.intro}>
+      <PageHero eyebrow={s.home.laptopTitle} title={s.laptops.heading} intro={s.laptops.intro} visual={<CategoryVisual kind="laptop" />}>
         <div className="max-w-xl"><SearchForm locale={locale} t={t} category="laptop" /></div>
       </PageHero>
       <Container className="mt-6"><Breadcrumbs items={[{ href: `/${locale}`, label: s.nav.home }, { label: s.home.laptopTitle }]} /></Container>

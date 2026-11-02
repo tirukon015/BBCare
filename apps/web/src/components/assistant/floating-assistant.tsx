@@ -8,7 +8,8 @@ import type { Dictionary } from "@/i18n";
 import { track } from "@/lib/client/analytics";
 import { SupportChat } from "../support-chat";
 import { useAssistant } from "./router-context";
-import { BrandAvatar, BrandIcon } from "../brand";
+import { BotAvatar } from "../brand";
+import type { PublicContactChannels } from "@/modules/support/contact";
 
 interface Props {
   locale: "en" | "ms";
@@ -16,6 +17,7 @@ interface Props {
   aiEnabled: boolean;
   mock: boolean;
   contacts: { whatsapp?: string; email?: string };
+  channels: PublicContactChannels;
 }
 
 /**
@@ -23,7 +25,7 @@ interface Props {
  * that opens in place. It renders the same SupportChat component, API and safety rules as the full
  * support page; only the entry point differs. Router context comes from the page being viewed.
  */
-export function FloatingAssistant({ locale, t, aiEnabled, mock, contacts }: Props) {
+export function FloatingAssistant({ locale, t, aiEnabled, mock, contacts, channels }: Props) {
   const { open, setOpen, journey } = useAssistant();
   const [minimised, setMinimised] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -57,21 +59,24 @@ export function FloatingAssistant({ locale, t, aiEnabled, mock, contacts }: Prop
   return (
     <>
       {!open && !bannerShown && !onSupportPage ? (
-        <button type="button" onClick={launch} aria-label={c.open} data-testid="assistant-launcher"
-          className="fixed bottom-4 right-4 z-40 inline-flex min-h-14 items-center gap-2 rounded-full border border-line bg-white py-1.5 pl-1.5 pr-4 text-sm font-semibold text-ink shadow-[var(--shadow-panel)] hover:border-primary focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:bottom-6 sm:right-6">
-          <span className="relative inline-flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft">
-            <BrandIcon size={34} />
-            <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-ok" aria-hidden="true" />
+        <div className="fixed bottom-4 right-4 z-40 flex items-end gap-2 sm:bottom-6 sm:right-6">
+          <span className="hidden rounded-2xl rounded-br-sm border border-line bg-white px-4 py-2.5 text-left shadow-[var(--shadow-panel)] sm:block" aria-hidden="true">
+            <span className="block text-sm font-bold text-ink">{t.site.home.needHelp}</span>
+            <span className="block text-xs text-ink-soft">{t.site.home.chatWith}</span>
           </span>
-          <span className="hidden sm:inline">{t.site.nav.ai}</span>
-        </button>
+          <button type="button" onClick={launch} aria-label={c.open} data-testid="assistant-launcher"
+            className="relative inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary shadow-[var(--shadow-panel)] ring-4 ring-white hover:bg-primary-dark focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <BotAvatar size={64} className="h-16 w-16" />
+            <span className="absolute bottom-0.5 right-0.5 h-4 w-4 rounded-full border-2 border-white bg-teal" aria-hidden="true" />
+          </button>
+        </div>
       ) : null}
 
       {open ? (
         <div ref={panelRef} role="dialog" aria-modal="false" aria-labelledby="assistant-title" data-testid="assistant-panel" data-minimised={minimised ? "1" : "0"}
           className={`fixed inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-2xl border border-line bg-white shadow-[var(--shadow-panel)] sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[26rem] sm:rounded-2xl ${minimised ? "max-h-16" : "max-h-[88dvh] sm:max-h-[min(44rem,calc(100dvh-3rem))]"}`}>
           <div className="flex items-center gap-3 border-b border-line bg-primary px-4 py-3 text-white">
-            <BrandAvatar size={36} className="ring-0" />
+            <BotAvatar size={40} className="h-10 w-10 ring-2 ring-white/70" />
             <div className="min-w-0 flex-1">
               <h2 id="assistant-title" tabIndex={-1} className="truncate text-sm font-semibold outline-none">{c.title}</h2>
               {!minimised ? <p className="truncate text-xs text-white/85"><span className="inline-block h-2 w-2 rounded-full bg-teal align-middle" aria-hidden="true" /> {t.site.chat.online} · {t.site.chat.virtual}{contextLine ? ` · ${contextLine}` : ""}</p> : null}
@@ -105,7 +110,8 @@ export function FloatingAssistant({ locale, t, aiEnabled, mock, contacts }: Prop
               )}
               <SupportChat
                 key={journey.model?.slug ?? "none"}
-                locale={locale} t={t} aiEnabled={aiEnabled} mock={mock} contacts={contacts}
+                locale={locale} t={t} aiEnabled={aiEnabled} mock={mock} contacts={contacts} channels={channels}
+                hubContext={{ model: journey.model, mode: journey.mode, scenario: journey.scenario, step: journey.step }}
                 initialModel={journey.model ? { slug: journey.model.slug, name: journey.model.name } : null}
                 journey={journey.mode ? { mode: journey.mode, scenario: journey.scenario?.key ?? null, step: journey.step } : null}
                 startEscalated={false} compact

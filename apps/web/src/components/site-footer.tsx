@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Dictionary, Locale } from "@/i18n";
-import { BrandIcon } from "./brand";
+import Image from "next/image";
+import { BRAND, BrandIcon } from "./brand";
 import { Container } from "./ui";
 
 export function SiteFooter({ locale, t }: { locale: Locale; t: Dictionary }) {
@@ -14,7 +15,8 @@ export function SiteFooter({ locale, t }: { locale: Locale; t: Dictionary }) {
     <footer className="mt-20 border-t border-line bg-white">
       <Container className="grid gap-8 py-10 text-sm md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="max-w-sm">
-          <div className="flex items-center gap-2"><BrandIcon size={36} /><span className="text-lg font-bold text-ink">BBCare</span></div>
+          <Image src={BRAND.wordmark} alt="BBTech" width={125} height={35} className="h-8 w-auto object-contain" />
+          <div className="mt-3 flex items-center gap-2"><BrandIcon size={28} /><span className="font-semibold text-ink">BBCare</span></div>
           <p className="mt-2 text-ink-soft">{t.meta.descriptor}</p>
           <p className="mt-3 text-muted">{t.footer.note}</p>
         </div>

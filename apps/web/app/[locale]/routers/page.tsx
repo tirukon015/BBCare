@@ -6,7 +6,7 @@ import { listArticles } from "@/modules/knowledge/service";
 import { OpenAssistantButton } from "@/components/assistant/router-context";
 import { RouterModelGrid } from "@/components/router/model-card";
 import { SearchForm } from "@/components/search-form";
-import { BrandCard, Breadcrumbs, GuideCard, IssueCard, PageHero, SectionHeader } from "@/components/site-cards";
+import { BrandCard, Breadcrumbs, GuideCard, IssueCard, PageHero, SectionHeader, CategoryVisual } from "@/components/site-cards";
 import { ButtonLink, Container } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export default async function RoutersPage({ params, searchParams }: { params: Pr
   const q = (term: string) => `/${locale}/search?q=${encodeURIComponent(term)}&c=router`;
   return (
     <>
-      <PageHero eyebrow={s.home.routerTitle} title={s.routers.heading} intro={s.routers.intro}>
+      <PageHero eyebrow={s.home.routerTitle} title={s.routers.heading} intro={s.routers.intro} visual={<CategoryVisual kind="router" />}>
         <div className="max-w-xl"><SearchForm locale={locale} t={t} category="router" /></div>
       </PageHero>
       <Container className="mt-6"><Breadcrumbs items={[{ href: `/${locale}`, label: s.nav.home }, { label: s.home.routerTitle }]} /></Container>

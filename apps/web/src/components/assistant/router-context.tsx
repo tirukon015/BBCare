@@ -80,7 +80,7 @@ export function OpenAssistantButton({ label, className, withIcon = true, testId 
   return (
     <button type="button" onClick={() => { track("assistant_opened", { entry: "inline", has_model: !!a?.journey.model }); a?.setOpen(true); }} data-testid={testId}
       className={className ?? "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark"}>
-      {withIcon ? <Image src="/brand/bbcare-logo-icon.png" alt="" width={22} height={22} className="h-[22px] w-[22px] object-contain" /> : null}
+      {withIcon ? <Image src="/brand/bbcare-ai-bot.png" alt="" width={28} height={28} className="h-7 w-7 rounded-full object-contain" /> : null}
       {label}
     </button>
   );

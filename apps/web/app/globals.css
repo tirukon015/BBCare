@@ -74,6 +74,19 @@ body {
   * { transition: none !important; animation: none !important; }
 }
 
+/* Hero backdrop from the BBTech design reference: pale sky with glossy light-blue sweeps. */
+.hero-sky {
+  background:
+    radial-gradient(70% 90% at 90% 10%, rgb(120 190 255 / 0.55) 0%, transparent 60%),
+    radial-gradient(60% 80% at 70% 100%, rgb(66 150 240 / 0.28) 0%, transparent 60%),
+    linear-gradient(100deg, #f4f9ff 0%, #e3f0ff 45%, #cfe4ff 100%);
+}
+.text-gradient {
+  background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-cyan) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 /* Soft brand backdrop used behind hero sections: two faint radial washes, no hard gradient bands. */
 .hero-glow {
   background:

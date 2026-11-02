@@ -10,7 +10,7 @@ import { OpenAssistantButton } from "./assistant/router-context";
 import { LanguageSwitch } from "./language-switch";
 import { Container, cx } from "./ui";
 
-/** Customer navigation: logo, five sections, search, the BBCare AI entry point and the language switch. */
+/** Customer navigation: BBTech wordmark, five sections with an underline for the current one, search, the BBCare AI entry point and the language switch. */
 export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
   const n = t.site.nav;
   const pathname = usePathname() ?? "";
@@ -29,14 +29,14 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">{t.nav.skip}</a>
-      <Container className="flex h-16 items-center gap-3">
+      <Container className="flex h-[4.25rem] items-center gap-3">
         <BrandLogo href={`/${locale}`} label={`${t.meta.title} - ${n.home}`} compact />
-        <nav aria-label="Main" className="ml-4 hidden lg:block">
-          <ul className="flex items-center gap-1 text-sm font-medium">
+        <nav aria-label="Main" className="ml-8 hidden self-stretch lg:block">
+          <ul className="flex h-full items-stretch gap-6 text-[15px] font-medium">
             {links.map((l) => (
-              <li key={l.href}>
+              <li key={l.href} className="flex">
                 <Link href={l.href} aria-current={active(l) ? "page" : undefined}
-                  className={cx("inline-flex min-h-10 items-center rounded-full px-3.5 transition-colors", active(l) ? "bg-primary-soft text-primary-dark" : "text-ink-soft hover:bg-sand hover:text-ink")}>
+                  className={cx("inline-flex items-center border-b-2 transition-colors", active(l) ? "border-primary text-ink" : "border-transparent text-ink-soft hover:text-ink")}>
                   {l.label}
                 </Link>
               </li>
@@ -44,13 +44,13 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
           </ul>
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <Link href={`/${locale}/search`} aria-label={n.search} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink-soft hover:border-primary hover:text-primary-dark">
-            <Search className="h-4 w-4" aria-hidden="true" />
+          <Link href={`/${locale}/search`} aria-label={n.search} className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-sand text-ink hover:bg-primary-soft hover:text-primary-dark">
+            <Search className="h-5 w-5" aria-hidden="true" />
           </Link>
-          <OpenAssistantButton label={n.ai} testId="header-open-assistant" className="hidden sm:inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-4 text-sm font-semibold text-white shadow-[var(--shadow-card)] hover:bg-primary-dark" withIcon />
+          <OpenAssistantButton label={n.ai} testId="header-open-assistant" className="hidden sm:inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-primary pl-2 pr-5 text-sm font-semibold text-white shadow-[var(--shadow-card)] hover:bg-primary-dark" withIcon />
           <LanguageSwitch locale={locale} label={t.nav.language} short={t.nav.languageShort} />
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="mobile-nav" aria-label={open ? n.closeMenu : n.menu} data-testid="menu-toggle"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink lg:hidden">
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-white text-ink lg:hidden">
             {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </button>
         </div>
@@ -67,7 +67,7 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
               <li><Link href={`/${locale}/support/case`} className="flex min-h-11 items-center rounded-lg px-3 text-ink hover:bg-sand">{n.case}</Link></li>
             </ul>
             <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-              <OpenAssistantButton label={n.ai} testId="mobile-open-assistant" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-white" withIcon />
+              <OpenAssistantButton label={n.ai} testId="mobile-open-assistant" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary pl-2 pr-5 text-sm font-semibold text-white" withIcon />
             </div>
           </Container>
         </nav>

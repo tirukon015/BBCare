@@ -81,7 +81,7 @@ test.describe("customer website UI", () => {
     await panel.getByTestId("chat-suggestions").getByRole("button", { name: "WiFi not working" }).click();
     await expect(panel.getByTestId("assistant-log").locator("time").first()).toBeVisible();
     await expect(panel.getByTestId("assistant-log").locator("li").nth(1)).toBeVisible();
-    await expect(panel.locator("img").first()).toHaveAttribute("src", /bbcare-logo-icon/);
+    await expect(panel.locator("img").first()).toHaveAttribute("src", /bbcare-ai-bot/);
   });
 
   for (const path of ["/en/laptops", "/en/troubleshooting", "/en/guides", "/en/models/kaon-ar2140", "/en/search?q=mesh"]) {
